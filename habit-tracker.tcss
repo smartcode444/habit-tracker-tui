@@ -1,0 +1,16 @@
+TableApp {
+    height: 1fr;
+}
+
+InputField {
+    height: auto;
+    width: 100%;
+}
+
+#left-input {
+    width: 70%;
+}
+
+#right-input {
+    width: 30%;
+}
