@@ -8,18 +8,20 @@ from textual.widget import Widget
 from rich.text import Text
 
 
-#tasks = json.load("tasks.json")
+def open_tasks(mode: str):
+    with open("tasks.json", mode, encoding="utf-8") as f:
+        return f
 
 
-TASKS = [
-    ("status", "tasks", "time"),
-    ("☐", "Apply for SIWES/IT", "00:00 - 02:00"),
-    ("☐", "Work out", "07:00 - 08:00"),
-    ("☐", "Study the word of GOD", "08:30 - 09:00"),
-    ("☐", "Build games", "10:00 - 12:00"),
-    ("☐", "Build side projects", "14:00 - 16:00"),
-    ("☐", "Freelance", "19:00 - 22:00"),
-]
+# TASKS = [
+#     ("status", "tasks", "time"),
+#     ("☐", "Apply for SIWES/IT", "00:00 - 02:00"),
+#     ("☐", "Work out", "07:00 - 08:00"),
+#     ("☐", "Study the word of GOD", "08:30 - 09:00"),
+#     ("☐", "Build games", "10:00 - 12:00"),
+#     ("☐", "Build side projects", "14:00 - 16:00"),
+#     ("☐", "Freelance", "19:00 - 22:00"),
+# ]
 
 class TimeBlock(Digits):
     """A widget to display time block of a a task"""
@@ -33,17 +35,34 @@ class TableApp(Widget):
         yield DataTable()
 
     def on_mount(self) -> None:
+        # Read from tasks.json first
         self.table = self.query_one(DataTable)
-        self.table.add_columns(*TASKS[0])
-        self.table.add_rows(TASKS[1:])
+        self.table.add_columns(("status", "tasks", "time"))
+
+        with open("tasks.json", "r", encoding="utf-8") as f:
+            tasks = json.load(f)
+        for task in tasks["tasks"]:
+            self.table.add_row((task["status"], task["task"], task["time_block"]))
+
+        # self.table.add_rows(TASKS[1:])
 
     def add_task(self, task, time_block):
-        self.table.add_row("[]", task, time_block)
+        self.table.add_row("☐", task, time_block)
+        
+        # Append task to tasks.json
+        new_task = {"status": "☐","task": task,"time_block": time_block}
+        with open("tasks.json", "r+", encoding="utf-8") as f:
+            tasks = json.load(f)
+            tasks["tasks"].append(new_task)
+            json.dump(new_task, f, indent=4)
+            f.truncate()
 
     def delete_task(self):
+        # Delete task from tasks.json
         pass
 
     def modify_task(self):
+        # Update task from tasks.json
         pass
 
 class InputField(Horizontal):

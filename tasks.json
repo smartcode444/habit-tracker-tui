@@ -1,0 +1,24 @@
+{
+    "tasks": [
+        {
+            "status": "☑",
+            "task": "Work out",
+            "time_block": "8:00 - 10:00"
+        },
+        {
+            "status": "☐",
+            "task": "Create platforms for my 2d game",
+            "time_block": "11:30 - 12:00"
+        },
+        {
+            "status": "☐",
+            "task": "Make inquires on SIWES placements",
+            "time_block": "13:00 - 14:00"
+        },
+        {
+            "status": "☐",
+            "task": "Freelancing",
+            "time_block": "19:00 - 22:00"
+        }
+    ]
+}
