@@ -1,24 +1,29 @@
 {
     "tasks": [
         {
-            "status": "☑",
-            "task": "Work out",
+            "status": "\u2611",
+            "task": "Work out (updated)",
             "time_block": "8:00 - 10:00"
         },
         {
-            "status": "☐",
+            "status": "\u2610",
             "task": "Create platforms for my 2d game",
             "time_block": "11:30 - 12:00"
         },
         {
-            "status": "☐",
-            "task": "Make inquires on SIWES placements",
+            "status": "\u2610",
+            "task": "Make inquires on SIWES placements (updated)",
             "time_block": "13:00 - 14:00"
         },
         {
-            "status": "☐",
+            "status": "\u2610",
             "task": "Freelancing",
             "time_block": "19:00 - 22:00"
+        },
+        {
+            "status": "\u2610",
+            "task": "New Task",
+            "time_block": "23:00 - 24:00"
         }
     ]
 }
