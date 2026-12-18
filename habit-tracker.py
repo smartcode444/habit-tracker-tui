@@ -31,7 +31,10 @@ class TableApp(Widget):
         with open("tasks.json", "r", encoding="utf-8") as f:
             tasks = json.load(f)
         for task in tasks["tasks"]:
-            self.table.add_row(task["status"], task["task"], task["time_block"])
+            if task["status"] == "\u2611":
+                self.table.add_row(task["status"], Text(task["task"], style="strike dim"), task["time_block"])    
+            else:
+                self.table.add_row(task["status"], task["task"], task["time_block"])
 
         # self.table.add_rows(TASKS[1:])
 
