@@ -1,4 +1,5 @@
 import json
+from json import JSONDecodeError
 from textual.app import App, ComposeResult
 from textual.coordinate import Coordinate
 from textual.containers import HorizontalGroup, VerticalScroll, Horizontal
@@ -7,10 +8,16 @@ from textual.widgets import Button, DataTable, Digits, Footer, Header, Input
 from textual.widget import Widget
 from rich.text import Text
 
+# Create the tasks.json file if it does not exist
+try:
+    with open("tasks.json", "r", encoding="utf-8") as f:
+        data = json.load(f)
 
-def open_tasks(mode: str):
-    with open("tasks.json", mode, encoding="utf-8") as f:
-        return f
+except JSONDecodeError:
+    with open("tasks.json", "w", encoding="utf-8") as f:
+        data = {"tasks": []}
+        json.dump(data, f, indent=4)
+        f.truncate()
 
 class TimeBlock(Digits):
     """A widget to display time block of a a task"""
@@ -42,7 +49,7 @@ class TableApp(Widget):
         self.table.add_row("☐", task, time_block)
         
         # Append task to tasks.json
-        new_task = {"status": "☐","task": task,"time_block": time_block}
+        new_task: dict = {"status": "☐","task": task,"time_block": time_block}
         with open("tasks.json", "r", encoding="utf-8") as f:
             tasks = json.load(f)
             tasks["tasks"].append(new_task)
@@ -51,9 +58,20 @@ class TableApp(Widget):
             json.dump(tasks, f, indent=4)
             f.truncate()
 
-    def delete_task(self):
+    def delete_task(self, row_index):
         # Delete task from tasks.json
-        pass
+        keys: list = self.table.ordered_rows
+        row_key: int = self.table.ordered_rows[row_index].key
+        self.table.remove_row(row_key)
+
+        with open("tasks.json", "r", encoding="utf-8") as f:
+            tasks = json.load(f)
+            del tasks["tasks"][row_index]
+            print(tasks)
+        
+        with open("tasks.json", "w", encoding="utf-8") as f:
+            json.dump(tasks, f, indent=4)
+            f.truncate()
 
     def modify_task(self, row_index, new_task, new_time):
         self.table.update_cell_at(Coordinate(row_index, 1), new_task)
@@ -69,6 +87,16 @@ class TableApp(Widget):
             json.dump(tasks, f, indent=4)
             f.truncate()
 
+    def update_status(self, new_status, row_index):
+        with open("tasks.json", "r", encoding="utf-8") as f:
+            tasks = json.load(f)
+            tasks["tasks"][row_index]["status"] = new_status
+
+        with open("tasks.json", "w", encoding="utf-8") as f:
+            json.dump(tasks, f, indent=4)
+            f.truncate()
+
+
 class InputField(Horizontal):
     def compose(self) -> ComposeResult:
         yield Input(placeholder="Task: ", id="left-input")
@@ -82,9 +110,6 @@ class HabitTracker(App):
         ("r", "delete_task", "Delete task"),
     ]
 
-    
-    # ("d", "mark_done", "Mark as done"), - Change to enter key
-
     def compose(self) -> ComposeResult:
         """Create child widgets for the app."""
         self.editing_row: int | None = None
@@ -96,9 +121,24 @@ class HabitTracker(App):
     def action_add_task(self) -> None:
         """Show the input bar and focus the task input."""
         self.editing_row = None
+
         input_field = self.query_one(InputField)
         input_field.display = True
         self.query_one("#left-input", Input).focus()
+
+    def action_delete_task(self) -> None:
+        """Delete task"""
+        table = self.query_one(DataTable)
+        if table.row_count == 0: 
+            return   # Do nothing, if no tasks exist
+
+        self.editing_row = None
+        input_field = self.query_one(InputField)
+        input_field.display = False
+
+        cursor_row: int = table.cursor_row
+        self.query_one(TableApp).delete_task(cursor_row)
+
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         """Move to the next input, or submit and hide"""
@@ -130,17 +170,11 @@ class HabitTracker(App):
             self.query_one(InputField).display = False
             self.query_one(DataTable).focus()
 
-    def action_delete_task(self) -> None:
-        """Delete task"""
-        # Get selected row 
-        # Delete the row    
-        table = self.query_one(DataTable)
-        # row_values = table.get_row_at(table.cursor_row)
-
     def on_data_table_cell_selected(self, event: DataTable.CellSelected) -> None:
         """What happens when a cell is highlighted, and the Enter buttoon is clicked"""
         # Get selected task 
         # Mark as done by chnaging [] to [x]
+        sel_row = event.coordinate.row
         if event.coordinate.column == 0:
             current_status = str(event.value)
             if current_status == "☐":
@@ -150,6 +184,10 @@ class HabitTracker(App):
                 task_coord = Coordinate(event.coordinate.row, 1)
                 task_name = str(event.data_table.get_cell_at(task_coord))
                 event.data_table.update_cell_at(task_coord, Text(task_name, style="strike dim"))
+
+                # Mark task as done in JSON
+                self.query_one(TableApp).update_status(new_status, sel_row)
+
             else:
                 new_status = "☐"   
                 event.data_table.update_cell_at(event.coordinate, Text(new_status))
@@ -157,6 +195,9 @@ class HabitTracker(App):
                 task_coord = Coordinate(event.coordinate.row, 1)
                 task_name = str(event.data_table.get_cell_at(task_coord))
                 event.data_table.update_cell_at(task_coord, Text(task_name))
+
+                # Mark task as undone in JSON
+                self.query_one(TableApp).update_status(new_status, sel_row)
 
         else:
             task_coord = Coordinate(event.coordinate.row, 1)
